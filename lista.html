@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lista - Blu Kat List</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header id="topo"></header>
+  <main>
+    <h2>Blu Kat List</h2>
+    <div class="abas" id="abas"></div>
+    <p class="desc-cat" id="desc"></p>
+    <div id="lista">Carregando níveis...</div>
+  </main>
+  <script type="module">
+    import { montarTopo, getFb, el, CATEGORIAS, linkSeguro, ytId } from './common.js';
+    montarTopo();
+
+    let categoria = new URLSearchParams(location.search).get('cat');
+    if (!CATEGORIAS[categoria]) categoria = 'LDB';
+    let niveis = [];
+
+    const abas = document.getElementById('abas');
+    const lista = document.getElementById('lista');
+    const desc = document.getElementById('desc');
+
+    function desenharAbas() {
+      abas.replaceChildren(...Object.keys(CATEGORIAS).map(c =>
+        el('button', {
+          class: 'aba' + (c === categoria ? ' ativa' : ''),
+          onclick: () => { categoria = c; desenharAbas(); desenharLista(); }
+        }, c)
+      ));
+      desc.textContent = CATEGORIAS[categoria];
+    }
+
+    function desenharLista() {
+      const itens = niveis
+        .filter(n => n.categoria === categoria)
+        .sort((a, b) => (a.posicao ?? 9999) - (b.posicao ?? 9999));
+
+      if (!itens.length) {
+        lista.replaceChildren(el('p', {}, 'Nenhum nível nesta categoria ainda.'));
+        return;
+      }
+
+      lista.replaceChildren(...itens.map((n, i) => {
+        const video = linkSeguro(n.video);
+        const id = video ? ytId(video) : null;
+        return el('div', { class: 'card' },
+          el('div', { class: 'rank' }, '#' + (i + 1)),
+          id && el('img', { class: 'thumb', loading: 'lazy', alt: '', src: `https://img.youtube.com/vi/${encodeURIComponent(id)}/mqdefault.jpg` }),
+          el('div', { class: 'info' },
+            el('h3', {}, n.nome || 'Sem nome'),
+            el('p', {}, `Criador(es): ${n.criador || '?'}`),
+            el('p', {}, `Verificador: ${n.verificador || '?'}`),
+            n.idGD && el('p', {}, `ID: ${n.idGD}`),
+            n.descricao && el('p', {}, n.descricao),
+            video && el('p', {}, el('a', { href: video, target: '_blank', rel: 'noopener noreferrer' }, '▶ Ver showcase'))
+          )
+        );
+      }));
+    }
+
+    async function carregar() {
+      try {
+        const f = await getFb();
+        if (f) {
+          const snap = await f.F.getDocs(f.F.collection(f.db, 'levels'));
+          niveis = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        } else {
+          niveis = await (await fetch('levels.json')).json();
+        }
+      } catch (e) {
+        lista.textContent = 'Erro ao carregar a lista.';
+        return;
+      }
+      desenharLista();
+    }
+
+    desenharAbas();
+    carregar();
+  </script>
+</body>
+</html>

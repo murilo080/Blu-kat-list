@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Entrar / Cadastrar - Blu Kat List</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header id="topo"></header>
+  <main style="max-width:440px">
+    <h2 id="titulo">Entrar na Blu Kat List</h2>
+    <div id="aviso"></div>
+
+    <form id="form">
+      <label id="lblNome" hidden>Nome de usuário
+        <input id="nome" maxlength="30" autocomplete="username">
+      </label>
+      <label>E-mail
+        <input id="email" type="email" required autocomplete="email">
+      </label>
+      <label>Senha
+        <input id="senha" type="password" required minlength="6" autocomplete="current-password">
+      </label>
+      <button class="btn" id="enviar" type="submit">Entrar</button>
+    </form>
+
+    <p class="ou">OU ENTRE COM</p>
+    <div class="botoes" style="margin:0">
+      <button class="btn sec" id="google">Continuar com Google</button>
+      <button class="btn sec" id="github">Continuar com GitHub</button>
+      <a class="btn sec" href="lista.html">Continuar como Convidado</a>
+    </div>
+
+    <p style="text-align:center"><a href="#" id="alternar">Não tem uma conta? Cadastre-se</a></p>
+  </main>
+
+  <script type="module">
+    import { montarTopo, getFb, mensagem, FIREBASE_ATIVO } from './common.js';
+    montarTopo();
+
+    const aviso = document.getElementById('aviso');
+    let cadastro = false;
+
+    if (!FIREBASE_ATIVO) {
+      mensagem(aviso, 'O login ainda não está configurado. Preencha o firebase-config.js (veja o README).', true);
+    }
+
+    const erros = {
+      'auth/invalid-credential': 'E-mail ou senha incorretos.',
+      'auth/email-already-in-use': 'Esse e-mail já está cadastrado.',
+      'auth/weak-password': 'A senha precisa ter pelo menos 6 caracteres.',
+      'auth/invalid-email': 'E-mail inválido.',
+      'auth/popup-closed-by-user': 'Login cancelado.',
+      'auth/account-exists-with-different-credential': 'Já existe uma conta com esse e-mail usando outro método de login.'
+    };
+    const falha = e => mensagem(aviso, erros[e.code] || 'Não foi possível entrar. Tente novamente.', true);
+    const sucesso = () => { location.href = 'lista.html'; };
+
+    document.getElementById('alternar').addEventListener('click', e => {
+      e.preventDefault();
+      cadastro = !cadastro;
+      document.getElementById('lblNome').hidden = !cadastro;
+      document.getElementById('nome').required = cadastro;
+      document.getElementById('titulo').textContent = cadastro ? 'Criar conta' : 'Entrar na Blu Kat List';
+      document.getElementById('enviar').textContent = cadastro ? 'Cadastrar' : 'Entrar';
+      e.target.textContent = cadastro ? 'Já tem conta? Entre' : 'Não tem uma conta? Cadastre-se';
+    });
+
+    document.getElementById('form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const f = await getFb();
+      if (!f) return;
+      const email = document.getElementById('email').value.trim();
+      const senha = document.getElementById('senha').value;
+      try {
+        if (cadastro) {
+          const cred = await f.A.createUserWithEmailAndPassword(f.auth, email, senha);
+          await f.A.updateProfile(cred.user, { displayName: document.getElementById('nome').value.trim() });
+        } else {
+          await f.A.signInWithEmailAndPassword(f.auth, email, senha);
+        }
+        sucesso();
+      } catch (err) { falha(err); }
+    });
+
+    async function social(Provider) {
+      const f = await getFb();
+      if (!f) return;
+      try {
+        await f.A.signInWithPopup(f.auth, new f.A[Provider]());
+        sucesso();
+      } catch (err) { falha(err); }
+    }
+    document.getElementById('google').addEventListener('click', () => social('GoogleAuthProvider'));
+    document.getElementById('github').addEventListener('click', () => social('GithubAuthProvider'));
+  </script>
+</body>
+</html>

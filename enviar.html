@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Enviar Level - Blu Kat List</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header id="topo"></header>
+  <main>
+    <h2>Enviar um Level</h2>
+    <p class="desc-cat">Seu level será analisado pela moderação antes de entrar na lista.</p>
+    <div id="aviso"></div>
+
+    <form id="form" hidden>
+      <label>Nome do nível
+        <input id="nome" required maxlength="80">
+      </label>
+      <label>Categoria
+        <select id="categoria" required></select>
+      </label>
+      <label>Criador(es)
+        <input id="criador" required maxlength="120">
+      </label>
+      <label>Verificador
+        <input id="verificador" required maxlength="60">
+      </label>
+      <label>Link da showcase (YouTube)
+        <input id="video" type="url" required maxlength="300" placeholder="https://www.youtube.com/watch?v=...">
+      </label>
+      <label>ID no Geometry Dash
+        <input id="idGD" inputmode="numeric" pattern="[0-9]{1,12}" maxlength="12">
+      </label>
+      <label>Descrição
+        <textarea id="descricao" rows="4" maxlength="500"></textarea>
+      </label>
+      <button class="btn" type="submit">Enviar para análise</button>
+    </form>
+  </main>
+
+  <script type="module">
+    import { montarTopo, onUser, getFb, mensagem, linkSeguro, CATEGORIAS, el, FIREBASE_ATIVO } from './common.js';
+    montarTopo();
+
+    const aviso = document.getElementById('aviso');
+    const form = document.getElementById('form');
+    const sel = document.getElementById('categoria');
+    sel.append(...Object.entries(CATEGORIAS).map(([k, v]) => el('option', { value: k }, `${k} - ${v}`)));
+
+    let usuario = null;
+    if (!FIREBASE_ATIVO) {
+      mensagem(aviso, 'O envio ainda não está configurado. Preencha o firebase-config.js (veja o README).', true);
+    } else {
+      onUser(user => {
+        usuario = user;
+        if (user) { form.hidden = false; aviso.replaceChildren(); }
+        else {
+          form.hidden = true;
+          aviso.replaceChildren(el('div', { class: 'msg' }, 'Você precisa ', el('a', { href: 'login.html' }, 'entrar'), ' para enviar um level.'));
+        }
+      });
+    }
+
+    form.addEventListener('submit', async e => {
+      e.preventDefault();
+      const video = linkSeguro(document.getElementById('video').value.trim());
+      if (!video) return mensagem(aviso, 'Link da showcase inválido.', true);
+      const f = await getFb();
+      if (!f || !usuario) return;
+      const v = id => document.getElementById(id).value.trim();
+      try {
+        await f.F.addDoc(f.F.collection(f.db, 'submissions'), {
+          uid: usuario.uid,
+          enviadoPor: usuario.displayName || usuario.email || 'Anônimo',
+          nome: v('nome'), categoria: v('categoria'), criador: v('criador'),
+          verificador: v('verificador'), video, idGD: v('idGD'), descricao: v('descricao'),
+          status: 'pendente',
+          criadoEm: f.F.serverTimestamp()
+        });
+        form.reset();
+        mensagem(aviso, 'Level enviado! Aguarde a análise da moderação.');
+      } catch (err) {
+        mensagem(aviso, 'Não foi possível enviar. Verifique os campos e tente novamente.', true);
+      }
+    });
+  </script>
+</body>
+</html>

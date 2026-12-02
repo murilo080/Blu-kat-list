@@ -1,0 +1,32 @@
+[
+  {
+    "nome": "Exemplo de LDB",
+    "categoria": "LDB",
+    "posicao": 1,
+    "criador": "Fulano",
+    "verificador": "Ciclano",
+    "idGD": "12345678",
+    "video": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+    "descricao": "Troque este exemplo pelos seus levels."
+  },
+  {
+    "nome": "Exemplo de LIDB",
+    "categoria": "LIDB",
+    "posicao": 1,
+    "criador": "Fulano",
+    "verificador": "Ciclano",
+    "idGD": "12345679",
+    "video": "https://www.youtube.com/",
+    "descricao": ""
+  },
+  {
+    "nome": "Exemplo de CDB",
+    "categoria": "CDB",
+    "posicao": 1,
+    "criador": "Fulano",
+    "verificador": "Ciclano",
+    "idGD": "12345680",
+    "video": "https://www.youtube.com/",
+    "descricao": ""
+  }
+]

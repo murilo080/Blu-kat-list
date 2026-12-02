@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Painel Mod - Blu Kat List</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header id="topo"></header>
+  <main>
+    <h2>Painel de Moderação</h2>
+    <div id="raiz">Verificando acesso...</div>
+  </main>
+
+  <script type="module">
+    import { montarTopo, onUser, getFb, el, linkSeguro, CATEGORIAS } from './common.js';
+    montarTopo();
+
+    const raiz = document.getElementById('raiz');
+
+    onUser((user, admin) => {
+      if (!user || !admin) { raiz.textContent = 'Acesso restrito a moderadores.'; return; }
+      carregar();
+    });
+
+    async function carregar() {
+      const f = await getFb();
+      const { collection, getDocs, query, where, addDoc, deleteDoc, updateDoc, doc } = f.F;
+
+      const pend = (await getDocs(query(collection(f.db, 'submissions'), where('status', '==', 'pendente')))).docs;
+      const lvls = (await getDocs(collection(f.db, 'levels'))).docs;
+
+      const proxima = cat => 1 + Math.max(0, ...lvls.filter(d => d.data().categoria === cat).map(d => Number(d.data().posicao) || 0));
+
+      const partes = [el('h3', {}, `Envios pendentes (${pend.length})`)];
+      if (!pend.length) partes.push(el('p', {}, 'Nenhum envio pendente.'));
+
+      pend.forEach(d => {
+        const n = d.data();
+        const video = linkSeguro(n.video);
+        const pos = el('input', { type: 'number', step: 'any', value: String(proxima(n.categoria)) });
+        partes.push(el('div', { class: 'bloco' },
+          el('h3', {}, `${n.nome} (${n.categoria})`),
+          el('p', {}, `Criador(es): ${n.criador} | Verificador: ${n.verificador} | ID: ${n.idGD || '-'}`),
+          n.descricao && el('p', {}, n.descricao),
+          el('p', {}, `Enviado por: ${n.enviadoPor}`),
+          video && el('p', {}, el('a', { href: video, target: '_blank', rel: 'noopener noreferrer' }, '▶ Showcase')),
+          el('div', { class: 'linha' },
+            'Posição:', pos,
+            el('button', {
+              class: 'btn small',
+              onclick: async () => {
+                await addDoc(collection(f.db, 'levels'), {
+                  nome: n.nome, categoria: n.categoria, criador: n.criador,
+                  verificador: n.verificador, video: n.video, idGD: n.idGD || '',
+                  descricao: n.descricao || '', posicao: Number(pos.value)
+                });
+                await deleteDoc(doc(f.db, 'submissions', d.id));
+                carregar();
+              }
+            }, 'Aprovar'),
+            el('button', {
+              class: 'btn small perigo',
+              onclick: async () => { await deleteDoc(doc(f.db, 'submissions', d.id)); carregar(); }
+            }, 'Rejeitar')
+          )
+        ));
+      });
+
+      partes.push(el('h3', {}, 'Levels na lista'),
+        el('p', { class: 'desc-cat' }, 'Para inserir um level entre o #2 e o #3, use a posição 2.5.'));
+
+      Object.keys(CATEGORIAS).forEach(cat => {
+        partes.push(el('h3', {}, cat));
+        lvls.filter(d => d.data().categoria === cat)
+          .sort((a, b) => (a.data().posicao ?? 9999) - (b.data().posicao ?? 9999))
+          .forEach(d => {
+            const n = d.data();
+            const pos = el('input', { type: 'number', step: 'any', value: String(n.posicao ?? '') });
+            partes.push(el('div', { class: 'bloco' },
+              el('strong', {}, n.nome), ` — ${n.criador}`,
+              el('div', { class: 'linha' },
+                'Posição:', pos,
+                el('button', {
+                  class: 'btn small',
+                  onclick: async () => { await updateDoc(doc(f.db, 'levels', d.id), { posicao: Number(pos.value) }); carregar(); }
+                }, 'Salvar'),
+                el('button', {
+                  class: 'btn small perigo',
+                  onclick: async () => {
+                    if (confirm(`Remover "${n.nome}" da lista?`)) { await deleteDoc(doc(f.db, 'levels', d.id)); carregar(); }
+                  }
+                }, 'Remover')
+              )
+            ));
+          });
+      });
+
+      raiz.replaceChildren(...partes);
+    }
+  </script>
+</body>
+</html>
