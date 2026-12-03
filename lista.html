@@ -1,16 +1,3 @@
-<section class="regras">
-  <h2>Regras</h2>
-
-  <h3>Enviar recordes</h3>
-  <p>Por favor, não envie muitos recordes repetidos. Isso atrapalha a moderação.</p>
-
-  <h3>Enviar levels</h3>
-  <ul>
-    <li>Apenas levels dedicados ou envolvidos com o Bluecat.</li>
-    <li>Não envie levels de uma categoria em outra (ex.: level possível na lista dos impossíveis). Ele será recusado independentemente.</li>
-    <li><strong>NADA +18. Você será banido.</strong></li>
-  </ul>
-</section>
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -20,7 +7,8 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header id="topo"></header>  <main>
+  <header id="topo"></header>
+  <main>
     <section class="regras">
       <h2>Regras</h2>
 
@@ -46,7 +34,7 @@
 
     let categoria = new URLSearchParams(location.search).get('cat');
     if (!CATEGORIAS[categoria]) categoria = 'LDB';
-    let liveis = [];
+    let niveis = [];
     let recordes = [];
 
     const abas = document.getElementById('abas');
@@ -75,8 +63,10 @@
 
       lista.replaceChildren(...itens.map((n, i) => {
         const video = linkSeguro(n.video);
-        const recs = recordes.filter(r => r.levelId === n.id).sort((a, b) => b.porcentagem - a.porcentagem);
         const id = video ? ytId(video) : null;
+        const recs = recordes
+          .filter(r => r.levelId === n.id)
+          .sort((a, b) => b.porcentagem - a.porcentagem);
         return el('div', { class: 'card' },
           el('div', { class: 'rank' }, '#' + (i + 1)),
           id && el('img', { class: 'thumb', loading: 'lazy', alt: '', src: `https://img.youtube.com/vi/${encodeURIComponent(id)}/mqdefault.jpg` }),
@@ -86,7 +76,7 @@
             el('p', {}, `Verificador: ${n.verificador || '?'}`),
             n.idGD && el('p', {}, `ID: ${n.idGD}`),
             n.descricao && el('p', {}, n.descricao),
-                        video && el('p', {}, el('a', { href: video, target: '_blank', rel: 'noopener noreferrer' }, '▶ Ver showcase')),
+            video && el('p', {}, el('a', { href: video, target: '_blank', rel: 'noopener noreferrer' }, '▶ Ver showcase')),
             recs.length > 0 && el('div', { class: 'recordes' },
               el('strong', {}, 'Recordes:'),
               ...recs.map(r => {
@@ -108,8 +98,9 @@
           try {
             const rs = await f.F.getDocs(f.F.query(f.F.collection(f.db, 'records'), f.F.where('status', '==', 'aprovado')));
             recordes = rs.docs.map(d => d.data());
-}
-          catch (e) { recordes = []; }
+          } catch (e) {
+            recordes = [];
+          }
         } else {
           niveis = await (await fetch('levels.json')).json();
         }
