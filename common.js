@@ -82,8 +82,12 @@ export function montarTopo() {
   const topo = document.getElementById('topo');
   const link = (href, txt) => el('a', { href }, txt);
   const slot = el('span', { class: 'slot' });
-  const nav = el('nav', { class: 'nav' }, link('lista.html', 'Lista'), link('enviar.html', 'Enviar Level'), link('recorde.html', 'Enviar Recorde'), slot);
-  topo.append(el('a', { href: 'index.html', class: 'logo' }, '🐱 Blu Kat List'), nav);  
+  const nav = el('nav', { class: 'nav' },
+    link('lista.html', 'Lista'),
+    link('enviar.html', 'Enviar Level'),
+    link('recorde.html', 'Enviar Recorde'),
+    slot
+  );
   topo.append(el('a', { href: 'index.html', class: 'logo' }, '🐱 Blu Kat List'), nav);
 
   onUser((user, admin) => {
