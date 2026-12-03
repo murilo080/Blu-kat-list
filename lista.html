@@ -105,7 +105,7 @@
           niveis = await (await fetch('levels.json')).json();
         }
       } catch (e) {
-        lista.textContent = 'Erro ao carregar a lista.';
+        lista.textContent = 'Erro: ' + e.message;
         return;
       }
       desenharLista();
