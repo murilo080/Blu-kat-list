@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Enviar Recorde - Blu Kat List</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header id="topo"></header>
+  <main>
+    <section class="regras">
+      <h2>Regras</h2>
+      <p>Por favor, não envie muitos recordes repetidos. Isso atrapalha a moderação.</p>
+    </section>
+
+    <h2>Enviar Recorde</h2>
+    <div id="area"></div>
+  </main>
+  <script type="module">
+    import { montarTopo, onUser, getFb, el, linkSeguro, mensagem } from './common.js';
+    montarTopo();
+
+    const area = document.getElementById('area');
+    let usuario = null;
+    let niveis = [];
+
+    function desenharForm() {
+      if (!usuario) {
+        area.replaceChildren(el('p', {}, 'Você precisa entrar para enviar um recorde. ',
+          el('a', { href: 'login.html' }, 'Entrar / Cadastrar')));
+        return;
+      }
+      const sel = el('select', { id: 'level', required: '' },
+        ...niveis.map(n => el('option', { value: n.id }, `${n.nome} (${n.categoria})`)));
+      const jogador = el('input', { id: 'jogador', maxlength: '40', required: '',
+        value: usuario.displayName || '' });
+      const perc = el('input', { id: 'perc', type: 'number', min: '1', max: '100', value: '100', required: '' });
+      const video = el('input', { id: 'video', type: 'url', maxlength: '300', required: '',
+        placeholder: 'https://youtube.com/...' });
+      const msg = el('div', { id: 'msg' });
+
+      const form = el('form', { class: 'form' },
+        el('label', {}, 'Level', sel),
+        el('label', {}, 'Nome do jogador', jogador),
+        el('label', {}, 'Porcentagem (%)', perc),
+        el('label', {}, 'Link do vídeo (prova)', video),
+        el('button', { class: 'btn', type: 'submit' }, 'Enviar recorde'),
+        msg);
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const link = linkSeguro(video.value);
+        if (!link) return mensagem(msg, 'Link de vídeo inválido.', true);
+        const nivel = niveis.find(n => n.id === sel.value);
+        try {
+          const f = await getFb();
+          await f.F.addDoc(f.F.collection(f.db, 'records'), {
+            uid: usuario.uid,
+            levelId: nivel.id,
+            levelNome: nivel.nome || '',
+            jogador: jogador.value.trim(),
+            porcentagem: Number(perc.value),
+            video: link,
+            status: 'pendente',
+            criadoEm: f.F.serverTimestamp()
+          });
+          form.reset();
+          mensagem(msg, 'Recorde enviado! Ele será analisado por um moderador.');
+        } catch (err) {
+          mensagem(msg, 'Erro ao enviar. Tente de novo.', true);
+        }
+      });
+      area.replaceChildren(form);
+    }
+
+    async function iniciar() {
+      const f = await getFb();
+      if (!f) { area.textContent = 'Envio indisponível no momento.'; return; }
+      const snap = await f.F.getDocs(f.F.collection(f.db, 'levels'));
+      niveis = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+        .sort((a, b) => (a.nome || '').localeCompare(b.nome || ''));
+      onUser((user) => { usuario = user; desenharForm(); });
+    }
+    iniciar();
+  </script>
+</body>
+</html>
