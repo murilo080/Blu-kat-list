@@ -7,6 +7,16 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <script>
+  function mostrarErro(txt) {
+    const p = document.createElement('pre');
+    p.style.cssText = 'color:#f66;white-space:pre-wrap;padding:8px';
+    p.textContent = 'ERRO: ' + txt;
+    document.body.prepend(p);
+  }
+  window.addEventListener('error', e => mostrarErro(e.message + ' (' + (e.filename || '') + ':' + (e.lineno || '') + ')'));
+  window.addEventListener('unhandledrejection', e => mostrarErro(String(e.reason && e.reason.message || e.reason)));
+  </script>
   <header id="topo"></header>
   <main>
     <section class="regras">
