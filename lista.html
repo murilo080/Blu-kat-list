@@ -46,7 +46,8 @@
 
     let categoria = new URLSearchParams(location.search).get('cat');
     if (!CATEGORIAS[categoria]) categoria = 'LDB';
-    let niveis = [];
+    let liveis = [];
+    let recordes = [];
 
     const abas = document.getElementById('abas');
     const lista = document.getElementById('lista');
@@ -74,6 +75,7 @@
 
       lista.replaceChildren(...itens.map((n, i) => {
         const video = linkSeguro(n.video);
+        const recs = recordes.filter(r => r.levelId === n.id).sort((a, b) => b.porcentagem - a.porcentagem);
         const id = video ? ytId(video) : null;
         return el('div', { class: 'card' },
           el('div', { class: 'rank' }, '#' + (i + 1)),
@@ -84,7 +86,14 @@
             el('p', {}, `Verificador: ${n.verificador || '?'}`),
             n.idGD && el('p', {}, `ID: ${n.idGD}`),
             n.descricao && el('p', {}, n.descricao),
-            video && el('p', {}, el('a', { href: video, target: '_blank', rel: 'noopener noreferrer' }, '▶ Ver showcase'))
+                        video && el('p', {}, el('a', { href: video, target: '_blank', rel: 'noopener noreferrer' }, '▶ Ver showcase')),
+            recs.length > 0 && el('div', { class: 'recordes' },
+              el('strong', {}, 'Recordes:'),
+              ...recs.map(r => {
+                const v = linkSeguro(r.video);
+                return el('p', {}, `${r.jogador} — ${r.porcentagem}% `, v && el('a', { href: v, target: '_blank', rel: 'noopener noreferrer' }, '▶ vídeo'));
+              })
+            )
           )
         );
       }));
@@ -96,6 +105,11 @@
         if (f) {
           const snap = await f.F.getDocs(f.F.collection(f.db, 'levels'));
           niveis = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          try {
+            const rs = await f.F.getDocs(f.F.query(f.F.collection(f.db, 'records'), f.F.where('status', '==', 'aprovado')));
+            recordes = rs.docs.map(d => d.data());
+}
+          catch (e) { recordes = []; }
         } else {
           niveis = await (await fetch('levels.json')).json();
         }
