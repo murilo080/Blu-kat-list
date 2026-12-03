@@ -29,6 +29,7 @@
       const { collection, getDocs, query, where, addDoc, deleteDoc, updateDoc, doc } = f.F;
 
       const pend = (await getDocs(query(collection(f.db, 'submissions'), where('status', '==', 'pendente')))).docs;
+      const recs = (await getDocs(query(collection(f.db, 'records'), where('status', '==', 'pendente')))).docs;
       const lvls = (await getDocs(collection(f.db, 'levels'))).docs;
 
       const proxima = cat => 1 + Math.max(0, ...lvls.filter(d => d.data().categoria === cat).map(d => Number(d.data().posicao) || 0));
@@ -68,6 +69,28 @@
         ));
       });
 
+      partes.push(el('h3', {}, `Recordes pendentes (${recs.length})`));
+if (!recs.length) partes.push(el('p', {}, 'Nenhum recorde pendente.'));
+
+recs.forEach(d => {
+  const r = d.data();
+  const video = linkSeguro(r.video);
+  partes.push(el('div', { class: 'bloco' },
+    el('h3', {}, `${r.jogador} — ${r.porcentagem}%`),
+    el('p', {}, `Level: ${r.levelNome}`),
+    video && el('p', {}, el('a', { href: video, target: '_blank', rel: 'noopener noreferrer' }, '▶ Ver vídeo')),
+    el('div', { class: 'linha' },
+      el('button', {
+        class: 'btn small',
+        onclick: async () => { await updateDoc(doc(f.db, 'records', d.id), { status: 'aprovado' }); carregar(); }
+      }, 'Aprovar'),
+      el('button', {
+        class: 'btn small perigo',
+        onclick: async () => { await deleteDoc(doc(f.db, 'records', d.id)); carregar(); }
+      }, 'Rejeitar')
+    )
+  ));
+});
       partes.push(el('h3', {}, 'Levels na lista'),
         el('p', { class: 'desc-cat' }, 'Para inserir um level entre o #2 e o #3, use a posição 2.5.'));
 
