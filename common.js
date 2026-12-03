@@ -84,6 +84,7 @@ export function montarTopo() {
   const slot = el('span', { class: 'slot' });
   const nav = el('nav', { class: 'nav' },
     link('lista.html', 'Lista'),
+    link('stats.html', 'Stats'),
     link('enviar.html', 'Enviar Level'),
     link('recorde.html', 'Enviar Recorde'),
     slot
